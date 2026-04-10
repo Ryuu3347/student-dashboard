@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Student Dashboard</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: rgba(30, 41, 59, 0.7);
+            --primary: #38bdf8;
+            --accent: #818cf8;
+            --success: #10b981;
+            --danger: #f43f5e;
+            --text: #f1f5f9;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 40px 20px;
+            overflow-x: hidden;
+            /* Animasi Background Bergerak */
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(129, 204, 248, 0.05) 0%, transparent 20%);
+        }
+
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.2fr;
+            gap: 24px;
+        }
+
+        .header { 
+            grid-column: span 3; 
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        /* CARD STYLE & HOVER */
+        .card { 
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 24px;
+            backdrop-filter: blur(12px);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        }
+        .card:hover { 
+            transform: translateY(-8px); 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px rgba(56, 189, 248, 0.1);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        h3 { font-size: 0.85rem; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; font-weight: 700; }
+
+        /* INPUT & BUTTON INTERACTIVITY */
+        .input-group { display: flex; flex-direction: column; gap: 12px; }
+        input { 
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 14px; border-radius: 12px; color: white;
+            outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--primary); background: rgba(15, 23, 42, 1); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1); }
+
+        button { 
+            padding: 14px; border-radius: 12px; border: none; 
+            cursor: pointer; font-weight: 700; transition: 0.3s;
+        }
+        .btn-add { background: var(--primary); color: #0f172a; margin-top: 10px; }
+        .btn-add:hover { letter-spacing: 1px; filter: brightness(1.1); }
+        .btn-add:active { transform: scale(0.95); }
+
+        /* TASK LIST ANIMATION */
+        .task-item {
+            background: rgba(255,255,255,0.03);
+            padding: 16px; border-radius: 16px; margin-bottom: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+            animation: slideIn 0.4s ease-out forwards;
+            border-left: 4px solid var(--primary);
+        }
+        .task-item.removing { animation: slideOut 0.3s ease-in forwards; }
+
+        /* TIMER VISUALS */
+        .timer-display { 
+            font-size: 4rem; font-weight: 800; text-align: center; 
+            margin: 20px 0; font-variant-numeric: tabular-nums;
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        }
+        .timer-running { color: var(--success); animation: pulse 2s infinite; }
+
+        /* ANIMATIONS */
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideOut { to { opacity: 0; transform: translateX(50px); } }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+        @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } .header { flex-direction: column; gap: 20px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1 id="greeting" style="font-size: 2rem; font-weight: 800;">Halo!</h1>
+            <p id="date-display" style="color: var(--primary); font-weight: 600;"></p>
+        </div>
+        <div id="clock" style="font-size: 2.5rem; font-weight: 800; font-family: monospace; opacity: 0.8;">00:00:00</div>
+    </div>
+
+    <div class="card">
+        <h3>⏱️ Focus Timer</h3>
+        <div class="timer-display" id="timer">25:00</div>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="toggleTimer()" id="timerBtn" style="background: var(--success); color: white; flex: 2;">Mulai Fokus</button>
+            <button onclick="resetTimer()" style="background: rgba(255,255,255,0.1); color: white; flex: 1;">Reset</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>🔗 Link Tim</h3>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <button onclick="window.open('https://classroom.google.com')" style="background: #ffffff10; color: white; text-align: left; padding-left: 20px;">🏫 Google Classroom</button>
+            <button onclick="window.open('https://chatgpt.com')" style="background: #ffffff10; color: white; text-align: left; padding-left: 20px;">🤖 AI Assistant</button>
+            <button onclick="window.open('https://github.com')" style="background: #ffffff10; color: white; text-align: left; padding-left: 20px;">💻 GitHub Repository</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📝 Daftar Tugas</h3>
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="Tulis tugas baru...">
+            <input type="date" id="deadlineInput">
+            <button onclick="addTask()" class="btn-add">Tambahkan ke List</button>
+        </div>
+        <div id="taskList" style="margin-top: 20px;"></div>
+    </div>
+</div>
+
+<script>
+    if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+    // 1. JAM & GREETING INTERAKTIF
+    function updateClock() {
+        const now = new Date();
+        const hour = now.getHours();
+        document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID');
+        document.getElementById('date-display').innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+        
+        const greet = hour < 12 ? "Selamat Pagi, Lead! ☀️" : hour < 18 ? "Selamat Siang, Lead! 🌤️" : "Selamat Malam, Lead! 🌙";
+        document.getElementById('greeting').innerText = greet;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    // 2. TIMER DENGAN STATE & SOUND
+    let timeLeft = 25 * 60; let timerId = null;
+    function toggleTimer() {
+        const btn = document.getElementById('timerBtn');
+        const display = document.getElementById('timer');
+        if (timerId) {
+            clearInterval(timerId); timerId = null;
+            btn.innerText = "Lanjutkan Fokus"; btn.style.background = "var(--primary)";
+            display.classList.remove('timer-running');
+        } else {
+            btn.innerText = "Jeda"; btn.style.background = "var(--danger)";
+            display.classList.add('timer-running');
+            timerId = setInterval(() => {
+                timeLeft--;
+                const m = Math.floor(timeLeft/60); const s = timeLeft%60;
+                display.innerText = `${m}:${s<10?'0':''}${s}`;
+                if(timeLeft <= 0) { 
+                    clearInterval(timerId); timerId = null; alert("Sesi Fokus Selesai!"); 
+                    resetTimer();
+                }
+            }, 1000);
+        }
+    }
+    function resetTimer() { 
+        clearInterval(timerId); timerId = null; timeLeft = 25 * 60; 
+        document.getElementById('timer').innerText = "25:00";
+        document.getElementById('timerBtn').innerText = "Mulai Fokus";
+        document.getElementById('timerBtn').style.background = "var(--success)";
+        document.getElementById('timer').classList.remove('timer-running');
+    }
+
+    // 3. TASK LIST DENGAN ANIMASI
+    let tasks = JSON.parse(localStorage.getItem('proStudentTasks')) || [];
+
+    function renderTasks() {
+        const list = document.getElementById('taskList');
+        list.innerHTML = tasks.length === 0 ? '<p style="text-align:center; color:gray; font-size:0.8rem;">Belum ada tugas. Kerjaan aman! ✨</p>' : '';
+        tasks.forEach((t, i) => {
+            list.innerHTML += `
+                <div class="task-item" id="task-${i}">
+                    <div>
+                        <div style="font-weight:700; font-size:0.9rem;">${t.text}</div>
+                        <div style="font-size:0.75rem; color:var(--primary); opacity:0.8;">${t.date ? '📅 ' + t.date : 'Tanpa Deadline'}</div>
+                    </div>
+                    <button onclick="deleteTask(${i})" style="background:none; color:var(--danger); font-size:1.2rem;">✕</button>
+                </div>`;
+        });
+        localStorage.setItem('proStudentTasks', JSON.stringify(tasks));
+    }
+
+    function addTask() {
+        const t = document.getElementById('taskInput');
+        const d = document.getElementById('deadlineInput');
+        if(t.value.trim()) {
+            tasks.unshift({ text: t.value, date: d.value }); // Tambah ke atas
+            t.value = ''; d.value = ''; renderTasks();
+        }
+    }
+
+    function deleteTask(i) {
+        const el = document.getElementById(`task-${i}`);
+        el.classList.add('removing'); // Jalankan animasi dulu
+        setTimeout(() => {
+            tasks.splice(i, 1);
+            renderTasks();
+        }, 300);
+    }
+    renderTasks();
+</script>
+
+</body>
+</html>
